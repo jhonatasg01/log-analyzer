@@ -80,5 +80,18 @@ def padrao_sshd():
             """,
           re.VERBOSE,
       ),
+      # 5. Erros de protocolo e negociação (Scanners HTTP, algoritmos antigos, etc.)
+      re.compile(
+          r"""
+        ^(?P<timestamp>\S+)\s+
+        (?P<host>\S+)\s+
+        sshd(?:-session)?\[\d+]:\s+
+        (?P<mensagem_bruta>
+            (?P<resultado>Bad\s+protocol\s+version\s+identification|Unable\s+to\s+negotiate\s+with).*?
+            (?P<src_ip>\d{1,3}(?:\.\d{1,3}){3})\s+port\s+(?P<src_port>\d+).*
+        )
+        """,
+          re.VERBOSE,
+      ),
   ]
   return padroes_sshd

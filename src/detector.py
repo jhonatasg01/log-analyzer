@@ -99,6 +99,8 @@ def main() -> None:
         print(f"\033[1;31mError: Arquivo de log não encontrado em '{caminho_log}'.\033[m")
         return
 
+
+##Interface principal
     interface.title()
 
     while True:
@@ -111,12 +113,12 @@ def main() -> None:
             elif valor == 2:
                 exibir_resumo(eventos, load_data=padrao_data)
             elif valor == 3:
-                print("\nSaindo...")
+                print(f"{interface.linha()}\n\033[1;31mSaindo...\033[m")
                 break
 
             stop = input("\033[1;32mVoltar ao menu [S/N]?\033[m ").upper().strip()
             if stop != "S":
-                print("\nSaindo...")
+                print(f"{interface.linha()}\n\033[1;31mSaindo...\033[m")
                 break
 
         #Log de erros e paradas inesperadas

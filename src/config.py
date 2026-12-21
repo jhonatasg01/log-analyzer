@@ -16,5 +16,7 @@ def dicionario():
         "banner exchange": "Troca de banners",
         "gdm-password": "Tela gráfica",
         "sshd": "SSH",
+        "Bad protocol version identification": "Identificação de protocolo inválida (Scanner)",
+        "Unable to negotiate with": "Falha na negociação SSH (Algoritmo incompatível)",
     }
     return traducao_resultado
