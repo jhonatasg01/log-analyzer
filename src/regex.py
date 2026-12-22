@@ -1,8 +1,8 @@
+#Expressões regulares
 import re
 
-def padrao_data():
-    padroes_data = re.compile(r"(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2}:\d{2})\.\d+[+-]\d{2}:\d{2}")
-    return padroes_data
+#Constante do timestamp
+PADROES_DATA = re.compile(r"(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2}:\d{2})\.\d+[+-]\d{2}:\d{2}")
 
 def padrao_pam():
   # Padrão para PAM (Captura falhas no SSH, su, sudo, cockpit, gdm, etc.)
