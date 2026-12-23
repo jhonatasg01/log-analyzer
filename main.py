@@ -1,7 +1,7 @@
 #Leitura dos logs e aplicação da detecção
 #log-analyzer
 #created by Jhonatas Góis
-#v1.5
+#v1.6
 from pathlib import Path
 from src import detector, interface, config
 
@@ -24,16 +24,18 @@ def main() -> None:
             valor = config.obter_opcao()
 
             if valor == 1:
+                print(interface.linha())
                 detector.exibir_brutos(eventos)
             elif valor == 2:
+                print(interface.linha())
                 detector.exibir_resumo(eventos)
             elif valor == 3:
-                detector.threshold(eventos)
+                detector.ips_suspeito(eventos)
             elif valor == 4:
                 print(f"{interface.linha()}\n\033[1;31mSaindo...\033[m")
                 break
 
-            stop = input("Voltar ao menu [S/N]? ").upper().strip()
+            stop = input(f"{interface.linha()}\nVoltar ao menu [S/N]? ").upper().strip()
             if stop != "S":
                 print(f"{interface.linha()}\n\033[1;31mSaindo...\033[m")
                 break

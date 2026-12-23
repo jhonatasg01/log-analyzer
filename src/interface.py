@@ -1,8 +1,15 @@
-import pyfiglet
-
 def title():
-    titulo = pyfiglet.figlet_format("Log Analyzer", font="big")
-    print(titulo)
+    banner = r"""
+ _                                        _                    
+| |                     /\               | |                   
+| |     ___   __ _     /  \   _ __   __ _| |_   _ _______ _ __ 
+| |    / _ \ / _` |   / /\ \ | '_ \ / _` | | | | |_  / _ \ '__|
+| |___| (_) | (_| |  / ____ \| | | | (_| | | |_| |/ /  __/ |   
+|______\___/ \__, | /_/    \_\_| |_|\__,_|_|\__, /___\___|_|   
+              __/ |                          __/ |             
+             |___/                          |___/              
+v1.6"""
+    print(banner)
 
 def linha() -> str:
     return "-" * 80

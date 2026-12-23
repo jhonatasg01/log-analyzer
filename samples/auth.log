@@ -1,4 +1,5 @@
 #Logs para simulação
+
 #Falhas de Autenticação na Interface Gráfica(GDM / PAM):
 2026-12-15T19:56:15.441277-05:00 fsouza-VirtualBox gdm-password]: pam_unix(gdm-password:auth): authentication failure; logname= uid=0 euid=0 tty=/dev/tty1 ruser= rhost=  user=fsouza
 2026-12-15T19:56:20.592895-05:00 amartins-VirtualBox gdm-password]: pam_unix(gdm-password:auth): authentication failure; logname= uid=0 euid=0 tty=/dev/tty1 ruser= rhost=  user=amartins
