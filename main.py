@@ -1,7 +1,6 @@
 # log-analyzer
 # created by Jhonatas Góis
 # v1.7
-from dataclasses import replace
 from pathlib import Path
 
 from src import detector, enrichment, interface, parser
@@ -13,10 +12,11 @@ LOG_PATH = Path(__file__).resolve().parent / "samples" / "auth.log"
 def enrich(alert: Alert) -> Alert:
     """A falha no enriquecimento nunca pode esconder o alerta."""
     try:
-        return replace(alert, reputation=enrichment.get_reputation(alert.ip))
+        alert.reputation = enrichment.get_reputation(alert.ip)
     except enrichment.EnrichmentError as error:
         print(interface.colored(f"[Aviso] {alert.ip}: {error}", interface.YELLOW))
-        return alert
+
+    return alert
 
 
 def show_suspects(events: list[Event]) -> None:
@@ -31,10 +31,19 @@ def show_suspects(events: list[Event]) -> None:
 
 def run_menu(events: list[Event]) -> None:
     actions = {1: interface.show_raw, 2: interface.show_summary, 3: show_suspects}
-    while (option := interface.read_option()) in actions:
+
+    while True:
+        option = interface.read_option()
+        # A opção "Sair" não está no dicionário e encerra o menu.
+        if option not in actions:
+            return
+
         interface.separator()
-        actions[option](events)
-        if input("Voltar ao menu [S/N]? ").strip().upper() != "S":
+        action = actions[option]
+        action(events)
+
+        answer = input("Voltar ao menu [S/N]? ").strip().upper()
+        if answer != "S":
             return
 
 
@@ -54,5 +63,5 @@ def main() -> None:
     print(interface.colored("Saindo...", interface.RED))
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
     main()

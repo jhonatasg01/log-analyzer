@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 
-@dataclass(frozen=True)
+@dataclass
 class Event:
     timestamp: datetime
     host: str
@@ -18,14 +18,14 @@ class Event:
     tty: str | None = None
 
 
-@dataclass(frozen=True)
+@dataclass
 class Reputation:
     country: str
     abuse_score: int
     total_reports: int
 
 
-@dataclass(frozen=True)
+@dataclass
 class Alert:
     ip: str
     attempts: int

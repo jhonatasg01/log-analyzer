@@ -21,7 +21,13 @@ v1.7"""
 
 def sanitize(text: str) -> str:
     """Neutraliza sequências ANSI e caracteres de controle vindos do log."""
-    return "".join(c if c.isprintable() else "?" for c in text)
+    safe_characters = []
+    for character in text:
+        if character.isprintable():
+            safe_characters.append(character)
+        else:
+            safe_characters.append("?")
+    return "".join(safe_characters)
 
 
 def colored(text: str, color: str) -> str:
@@ -41,10 +47,15 @@ def read_option() -> int:
     for number, name in enumerate(MENU_OPTIONS, start=1):
         print(f"{colored(str(number), YELLOW)} - {colored(name, BLUE)}")
 
-    valid = {str(n) for n in range(1, len(MENU_OPTIONS) + 1)}
-    while (choice := input("Escolha uma opção: ").strip()) not in valid:
+    valid_options = []
+    for number in range(1, len(MENU_OPTIONS) + 1):
+        valid_options.append(str(number))
+
+    while True:
+        choice = input("Escolha uma opção: ").strip()
+        if choice in valid_options:
+            return int(choice)
         print(colored(f"Opção inválida. Digite de 1 a {len(MENU_OPTIONS)}.", RED))
-    return int(choice)
 
 
 def show_raw(events: list[Event]) -> None:

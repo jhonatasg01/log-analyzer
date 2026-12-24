@@ -17,24 +17,40 @@ def _valid_ip(value: str | None) -> str | None:
         return None
 
 
-def _match(line: str) -> re.Match[str] | None:
-    for pattern in (regex.PAM_PATTERN, *regex.SSHD_PATTERNS):
-        if match := pattern.search(line):
-            return match
+def _find_match(line: str) -> re.Match[str] | None:
+    """Testa o padrão do PAM e depois cada padrão do SSHD."""
+    pam_match = regex.PAM_PATTERN.search(line)
+    if pam_match:
+        return pam_match
+
+    for pattern in regex.SSHD_PATTERNS:
+        sshd_match = pattern.search(line)
+        if sshd_match:
+            return sshd_match
+
     return None
 
 
+def _to_int(value: str | None) -> int | None:
+    if not value:
+        return None
+    return int(value)
+
+
 def parse_line(line: str) -> Event | None:
-    match = _match(line.rstrip())
+    """Converte uma linha em Event. Retorna None se a linha não interessa."""
+    match = _find_match(line.rstrip())
     if not match:
         return None
 
+    # Os padrões têm campos diferentes, por isso usamos .get() nos opcionais.
     data = match.groupdict()
     try:
         timestamp = datetime.fromisoformat(data["timestamp"])
     except ValueError:
         return None
-    # Fuso para comparar com os demais eventos.
+
+    # Sem fuso, assume o local para poder comparar com os demais eventos.
     if timestamp.tzinfo is None:
         timestamp = timestamp.astimezone()
 
@@ -44,17 +60,22 @@ def parse_line(line: str) -> Event | None:
         service=data["service"],
         result=data["result"],
         raw_message=data["raw_message"],
-        pid=int(data["pid"]) if data.get("pid") else None,
+        pid=_to_int(data.get("pid")),
         method=data.get("method"),
         username=data.get("username"),
         src_ip=_valid_ip(data.get("src_ip")),
-        src_port=int(data["src_port"]) if data.get("src_port") else None,
+        src_port=_to_int(data.get("src_port")),
         tty=data.get("tty"),
     )
 
 
 def load_events(log_path: Path) -> list[Event]:
+    """Lê o arquivo e retorna somente as linhas reconhecidas."""
+    events = []
     # errors="replace": um byte inválido no log não pode derrubar a análise.
     with log_path.open(encoding="utf-8", errors="replace") as file:
-        parsed = (parse_line(line) for line in file)
-        return [event for event in parsed if event is not None]
+        for line in file:
+            event = parse_line(line)
+            if event is not None:
+                events.append(event)
+        return events
