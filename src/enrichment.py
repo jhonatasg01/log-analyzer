@@ -1,69 +1,60 @@
-#Extrai a pontuação dos IPs suspeito e país de origem,
-#usando a API do abuseipdb
+"""Consulta de reputação no AbuseIPDB (API v2)."""
 import os
+from ipaddress import ip_address
+
 import requests
 from dotenv import load_dotenv
 
-#Carrega o arquivo .env
-load_dotenv()
+from src.models import Reputation
 
-def verificar_ip_abuseipdb(ip: str, api_key: str, dias: int = 90) -> dict | None:
-    #Consulta o endereço IP na API v2 do abuseipdb.
-    url = "https://api.abuseipdb.com/api/v2/check"
+load_dotenv() # Carrega o arquivo .env
 
-    headers = {"Accept": "application/json", "Key": api_key}
+_URL = "https://api.abuseipdb.com/api/v2/check"
+_cache: dict[str, Reputation] = {}
 
-    params = {
+
+class EnrichmentError(Exception):
+    """Falha ao obter a reputação de um IP."""
+
+
+def get_reputation(ip: str, max_age_days: int = 90) -> Reputation | None:
+    """Retorna None para IP não público; levanta EnrichmentError em falhas."""
+    if not ip_address(ip).is_global:
+        return None
+    if ip in _cache:
+        return _cache[ip]
+
+    api_key = os.getenv("ABUSEIPDB_API_KEY")
+    if not api_key:
+        raise EnrichmentError("ABUSEIPDB_API_KEY não definida no .env.")
+
+    params: dict[str, str | int] = {
         "ipAddress": ip,
-        "maxAgeInDays": dias,
-        "verbose": "", #Nome completo do país na resposta
+        "maxAgeInDays": max_age_days,
+        "verbose": "",
     }
 
     try:
-        response = requests.get(url, headers=headers, params=params, timeout=10)
-
-        #Logs de erros comuns
-        if response.status_code == 401:
-            print("\033[1;31m[Erro] Chave da API do AbuseIPDB inválida.\033[m")
-            return None
-        if response.status_code == 429:
-            print("\033[1;31m[Aviso] Limite diário de consultas do AbuseIPDB atingido.\033[m")
-            return None
-
-        response.raise_for_status()
-        dados = response.json().get("data", {})
-
-        return {
-            "ip": dados.get("ipAddress"),
-            "score_abuso": dados.get("abuseConfidenceScore", 0), #Pontuação em porcentagem
-            "total_denuncias": dados.get("totalReports", 0),
-            "pais": dados.get("countryName", "Desconhecido"),
-            "provedor": dados.get("isp", "N/A"),
-            "eh_tor": dados.get("isTor", False),
-        }
-
-    except requests.exceptions.RequestException as e:
-        print(f"\033[1;31m[Erro de conexão] Falha ao consultar o IP {ip}:\n{e}\033[m")
-        return None
-
-def obter_api_key() -> str:
-    api_key = os.getenv("ABUSEIPDB_API_KEY")
-    if not api_key:
-        raise ValueError(
-            "\033[1;31mChave ABUSEIPDB_API_KEY não encontrada. Verifique seu arquivo .env.\033[m"
+        response = requests.get(
+            _URL,
+            headers={"Accept": "application/json", "Key": api_key},
+            params=params,
+            timeout=10,
         )
-    return api_key
+        response.raise_for_status()
+        data = response.json()["data"]
+    except requests.HTTPError as error:
+        status = error.response.status_code if error.response is not None else None
+        reasons: dict[int | None, str] = {401: "chave inválida", 429: "limite diário atingido"}
+        raise EnrichmentError(reasons.get(status, f"erro HTTP {status}")) from error
+    except requests.RequestException as error:
+        raise EnrichmentError(f"falha na requisição: {error}") from error
+    except (KeyError, ValueError) as error:
+        raise EnrichmentError("resposta inesperada da API") from error
 
-def request_abuseipdb(ip) -> dict | None:
-    try:
-        chave = obter_api_key()
-        #Teste do carregamento da chave:
-        #print("\033[1;32mChave AbuseIPDB carregada com sucesso!\033[m")
-        ip_suspeito = ip
-
-        resultado = verificar_ip_abuseipdb(ip_suspeito, chave)
-        if resultado:
-            return resultado
-    except ValueError as erro:
-        print(f"\033[1;31m[Erro de configuração] {erro}\033[m")
-        return None
+    _cache[ip] = Reputation(
+        country=data.get("countryName") or "Desconhecido",
+        abuse_score=data.get("abuseConfidenceScore") or 0,
+        total_reports=data.get("totalReports") or 0,
+    )
+    return _cache[ip]

@@ -1,97 +1,57 @@
-#Expressões regulares
+"""Padrões compilados uma única vez, na importação do módulo.
+
+Usuário e mensagens são controlados pelo atacante: sempre que o formato
+permite, o IP é ancorado no FIM da linha para impedir IP forjado.
+"""
 import re
 
-#Constante do timestamp
-PADROES_DATA = re.compile(r"(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2}:\d{2})\.\d+[+-]\d{2}:\d{2}")
+_PREFIX = r"^(?P<timestamp>\S+)\s+(?P<host>\S+)\s+"
+_SSHD = _PREFIX + r"(?P<service>sshd(?:-session)?)\[(?P<pid>\d+)\]:\s+"
+_FROM = r"\s+from\s+(?P<src_ip>\S+)\s+port\s+(?P<src_port>\d+)"
+_END = r"(?:\s+\[preauth\])?$"
 
-def padrao_pam():
-  # Padrão para PAM (Captura falhas no SSH, su, sudo, cockpit, gdm, etc.)
-  padroes_pam = re.compile(
-      r"""
-        ^(?P<timestamp>\S+)\s+
-        (?P<host>\S+)\s+
-        (?P<servico>[\w-]+)(?:\[?\d*])?:\s+
-        (?P<mensagem_bruta>
-            pam_unix\([^:]+:(?P<metodo>[^)]+)\):\s+
-            (?P<resultado>authentication\s+failure);
-            (?:.*?tty=(?P<tty>\S+))?
-            (?:.*?rhost=(?P<src_ip>\d{1,3}(?:\.\d{1,3}){3}))?
-            (?:.*?user=(?P<username>\S+))?.*
-        )
-        """,
-      re.VERBOSE,
-  )
-  return padroes_pam
 
-def padrao_sshd():
-  padroes_sshd = [
-      # 1. Falha de senha ou chave (ex: Failed password...)
-      re.compile(
-          r"""
-            ^(?P<timestamp>\S+)\s+
-            (?P<host>\S+)\s+
-            sshd(?:-session)?\[\d+]:\s+
-            (?P<mensagem_bruta>
-                (?P<resultado>Failed)\s+(?P<metodo>password|publickey)\s+for\s+(?:invalid\s+user\s+)?
-                (?P<username>\S+)\s+from\s+
-                (?P<src_ip>\d{1,3}(?:\.\d{1,3}){3})\s+port\s+(?P<src_port>\d+).*
-            )
-            """,
-          re.VERBOSE,
-      ),
-      # 2. Tentativa com usuário inexistente (ex: Invalid user...)
-      re.compile(
-          r"""
-            ^(?P<timestamp>\S+)\s+
-            (?P<host>\S+)\s+
-            sshd(?:-session)?\[\d+]:\s+
-            (?P<mensagem_bruta>
-                (?P<resultado>Invalid\s+user)\s+(?P<username>\S+)\s+from\s+
-                (?P<src_ip>\d{1,3}(?:\.\d{1,3}){3})(?:\s+port\s+(?P<src_port>\d+))?.*
-            )
-            """,
-          re.VERBOSE,
-      ),
-      # 3. Desconexões e scanners (Inclui "Disconnected from" e "Connection closed/reset")
-      re.compile(
-          r"""
-            ^(?P<timestamp>\S+)\s+
-            (?P<host>\S+)\s+
-            sshd(?:-session)?\[\d+]:\s+
-            (?P<mensagem_bruta>
-                (?P<resultado>Connection\s+(?:closed|reset)|Disconnected|Did\s+not\s+receive|banner\s+exchange)
-                (?:.*?authenticating\s+user\s+(?P<username>\S+))?.*?
-                (?P<src_ip>\d{1,3}(?:\.\d{1,3}){3})\s+port\s+(?P<src_port>\d+).*
-            )
-            """,
-          re.VERBOSE,
-      ),
-      # 4. Excesso de tentativas (Inclui o "error: " opcional no início)
-      re.compile(
-          r"""
-            ^(?P<timestamp>\S+)\s+
-            (?P<host>\S+)\s+
-            sshd(?:-session)?\[\d+]:\s+
-            (?P<mensagem_bruta>
-                (?:error:\s+)?(?P<resultado>maximum\s+authentication\s+attempts\s+exceeded)\s+for\s+(?:invalid\s+user\s+)?
-                (?P<username>\S+)\s+from\s+
-                (?P<src_ip>\d{1,3}(?:\.\d{1,3}){3})\s+port\s+(?P<src_port>\d+).*
-            )
-            """,
-          re.VERBOSE,
-      ),
-      # 5. Erros de protocolo e negociação (Scanners HTTP, algoritmos antigos, etc.)
-      re.compile(
-          r"""
-        ^(?P<timestamp>\S+)\s+
-        (?P<host>\S+)\s+
-        sshd(?:-session)?\[\d+]:\s+
-        (?P<mensagem_bruta>
-            (?P<resultado>Bad\s+protocol\s+version\s+identification|Unable\s+to\s+negotiate\s+with).*?
-            (?P<src_ip>\d{1,3}(?:\.\d{1,3}){3})\s+port\s+(?P<src_port>\d+).*
-        )
-        """,
-          re.VERBOSE,
-      ),
-  ]
-  return padroes_sshd
+def _sshd(message: str) -> re.Pattern[str]:
+    return re.compile(_SSHD + rf"(?P<raw_message>{message})")
+
+
+SSHD_PATTERNS: tuple[re.Pattern[str], ...] = (
+    _sshd(
+        r"(?P<result>Failed)\s+(?P<method>password|publickey)\s+for\s+"
+        rf"(?:invalid\s+user\s+)?(?P<username>.*){_FROM}\s+ssh2(?::\s.*)?$"
+    ),
+    _sshd(
+        r"(?P<result>Invalid user)\s+(?P<username>.*)\s+from\s+"
+        r"(?P<src_ip>\S+)(?:\s+port\s+(?P<src_port>\d+))?$"
+    ),
+    _sshd(
+        r"(?:error:\s+)?(?P<result>maximum authentication attempts exceeded)\s+for\s+"
+        rf"(?:invalid\s+user\s+)?(?P<username>.*){_FROM}\s+ssh2{_END}"
+    ),
+    _sshd(
+        r"(?P<result>Connection (?:closed|reset)|Disconnected)\s+(?:by|from)\s+"
+        r"(?:(?:(?:authenticating|invalid)\s+)?user\s+(?P<username>.*)\s+)?"
+        rf"(?P<src_ip>\S+)\s+port\s+(?P<src_port>\d+){_END}"
+    ),
+    _sshd(rf"(?P<result>Did not receive) identification string{_FROM}$"),
+    _sshd(
+        r"(?P<result>banner exchange): Connection from\s+"
+        r"(?P<src_ip>\S+)\s+port\s+(?P<src_port>\d+).*"
+    ),
+    _sshd(rf"(?P<result>Bad protocol version identification)\s.*{_FROM}$"),
+    _sshd(
+        r"(?P<result>Unable to negotiate with)\s+"
+        r"(?P<src_ip>\S+)\s+port\s+(?P<src_port>\d+):.*"
+    ),
+)
+
+PAM_PATTERN = re.compile(
+    _PREFIX
+    + r"(?P<service>[\w-]+)(?:\[(?P<pid>\d+)]|])?:\s+"
+    r"(?P<raw_message>pam_unix\([^:]+:(?P<method>[^)]+)\):\s+"
+    r"(?P<result>authentication failure);"
+    r"(?=(?:.*?\stty=(?P<tty>\S+))?)"
+    r"(?=(?:.*?\srhost=(?P<src_ip>\S+))?)"
+    r"(?=(?:.*?\suser=(?P<username>.+))?)"
+    r".*)"
+)

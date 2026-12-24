@@ -1,49 +1,57 @@
-#Leitura dos logs e aplicação da detecção
-#log-analyzer
-#created by Jhonatas Góis
-#v1.6
+# log-analyzer
+# created by Jhonatas Góis
+# v1.7
+from dataclasses import replace
 from pathlib import Path
-from src import detector, interface, config
+
+from src import detector, enrichment, interface, parser
+from src.models import Alert, Event
+
+LOG_PATH = Path(__file__).resolve().parent / "samples" / "auth.log"
+
+
+def enrich(alert: Alert) -> Alert:
+    """A falha no enriquecimento nunca pode esconder o alerta."""
+    try:
+        return replace(alert, reputation=enrichment.get_reputation(alert.ip))
+    except enrichment.EnrichmentError as error:
+        print(interface.colored(f"[Aviso] {alert.ip}: {error}", interface.YELLOW))
+        return alert
+
+
+def show_suspects(events: list[Event]) -> None:
+    alerts = detector.detect_brute_force(events)
+    if not alerts:
+        print(interface.colored("Nenhum IP suspeito!", interface.GREEN))
+        interface.separator()
+        return
+    for alert in alerts:
+        interface.show_alert(enrich(alert))
+
+
+def run_menu(events: list[Event]) -> None:
+    actions = {1: interface.show_raw, 2: interface.show_summary, 3: show_suspects}
+    while (option := interface.read_option()) in actions:
+        interface.separator()
+        actions[option](events)
+        if input("Voltar ao menu [S/N]? ").strip().upper() != "S":
+            return
+
 
 def main() -> None:
-    base_dir = Path(__file__).resolve().parent
-    caminho_log = base_dir / "samples" / "auth.log"
-
     try:
-        #eventos = load_events(caminho_log)
-        eventos = detector.config.load_events(caminho_log)
-    except FileNotFoundError:
-        print(f"\033[1;31mError: Arquivo de log não encontrado em '{caminho_log}'.\033[m")
-        return
+        events = parser.load_events(LOG_PATH)
+    except OSError as error:
+        print(interface.colored(f"Erro ao ler '{LOG_PATH}': {error.strerror}", interface.RED))
+        raise SystemExit(1)
 
-    interface.title()
-
-    while True:
-        try:
-            interface.menu()
-            valor = config.obter_opcao()
-
-            if valor == 1:
-                print(interface.linha())
-                detector.exibir_brutos(eventos)
-            elif valor == 2:
-                print(interface.linha())
-                detector.exibir_resumo(eventos)
-            elif valor == 3:
-                detector.ips_suspeito(eventos)
-            elif valor == 4:
-                print(f"{interface.linha()}\n\033[1;31mSaindo...\033[m")
-                break
-
-            stop = input(f"{interface.linha()}\nVoltar ao menu [S/N]? ").upper().strip()
-            if stop != "S":
-                print(f"{interface.linha()}\n\033[1;31mSaindo...\033[m")
-                break
-
-        #Log de erros e paradas inesperadas
-        except KeyboardInterrupt:
-            print("-\033[1;31m\nPrograma finalizado pelo usuário.\033[m")
-            break
+    print(interface.BANNER)
+    try:
+        run_menu(events)
+    except (KeyboardInterrupt, EOFError):
+        print()
+    interface.separator()
+    print(interface.colored("Saindo...", interface.RED))
 
 
 if __name__=="__main__":
