@@ -32,6 +32,15 @@
 2026-12-19T01:31:56.508712+00:00 rede1 sshd-session[1286861]: Invalid user git from 213.130.219.175 port 45812
 2026-12-19T01:31:58.992341+00:00 rede1 sshd-session[1286865]: Connection reset by invalid user guest 185.156.73.54 port 37119 [preauth]
 2026-12-19T01:32:00.412890+00:00 rede1 sshd-session[1286869]: Failed password for invalid user backup from 45.142.120.11 port 52901 ssh2
+2026-12-19T01:31:26.104821+00:00 rede1 sshd-session[1286819]: Failed password for invalid user admin from 185.220.101.44 port 51234 ssh2
+2026-12-19T01:31:28.419012+00:00 rede1 sshd-session[1286820]: Failed password for invalid user admin from 185.220.101.44 port 51238 ssh2
+2026-12-19T01:31:30.892341+00:00 rede1 sshd-session[1286822]: Failed password for root from 185.220.101.44 port 51245 ssh2
+2026-12-19T01:31:33.110498+00:00 rede1 sshd-session[1286825]: Failed password for root from 185.220.101.44 port 51251 ssh2
+2026-12-19T01:31:36.504119+00:00 rede1 sshd-session[1286829]: Failed password for invalid user ubuntu from 185.220.101.44 port 51260 ssh2
+2026-12-19T01:31:39.773205+00:00 rede1 sshd-session[1286831]: Failed password for invalid user user from 185.220.101.44 port 51267 ssh2
+2026-12-19T01:31:42.009844+00:00 rede1 sshd-session[1286834]: Failed password for invalid user postgres from 185.220.101.44 port 51274 ssh2
+2026-12-19T01:31:45.631902+00:00 rede1 sshd-session[1286838]: Failed password for root from 185.220.101.44 port 51282 ssh2
+
 
 #Varreduras e Erros de Protocolo (Scanners):
 2026-12-19T01:32:01.340119+00:00 rede1 sshd-session[1286850]: Did not receive identification string from 162.243.140.11 port 33412

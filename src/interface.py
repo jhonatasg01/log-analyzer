@@ -16,7 +16,7 @@ BANNER = r"""
 |______\___/ \__, | /_/    \_\_| |_|\__,_|_|\__, /___\___|_|   
               __/ |                          __/ |             
              |___/                          |___/              
-v1.7"""
+v1.8"""
 
 
 def sanitize(text: str) -> str:
@@ -90,14 +90,23 @@ def _show_origin(event: Event) -> None:
 
 
 def show_alert(alert: Alert) -> None:
-    separator()
-    print(colored("[ALERTA - MÚLTIPLAS FALHAS DE LOGIN]", RED))
-    show_field("IP de origem", alert.ip)
-    show_field("Tentativas", f"{alert.attempts} em {alert.elapsed.total_seconds():.1f} s")
-    if not alert.reputation:
-        show_field("Reputação", "indisponível")
-        return
+    mitre = alert.mitre
+    if mitre is None:
+        print(colored("[ALERTA SOC]", RED))
+        show_field("Regra", "não mapeada")
+    else:
+        print(colored(f"[ALERTA SOC - SEVERIDADE {mitre.severidade}]", RED))
+        show_field("Regra", f"{mitre.nome} ({mitre.id})")
+
     reputation = alert.reputation
-    show_field("País", reputation.country)
-    show_field("AbuseIPDB", f"{reputation.abuse_score}% de confiança de abuso "
-                            f"({reputation.total_reports} denúncias)")
+    if reputation is None:
+        show_field("IP de Origem", alert.ip)
+        show_field("Reputação (AbuseIPDB)", "indisponível")
+    else:
+        show_field("IP de Origem", f"{alert.ip} (País: {reputation.country})")
+        show_field("Reputação (AbuseIPDB)", f"{reputation.abuse_score}% Malicioso "
+                                            f"({reputation.total_reports} reportes)")
+
+    seconds = alert.elapsed.total_seconds()
+    show_field("Tentativas", f"{alert.attempts} em {seconds:.1f} segundos")
+    print(colored("Ação sugerida:", BLUE), "Bloquear IP no firewall de borda e verificar sucesso de login posterior.")

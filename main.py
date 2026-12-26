@@ -1,9 +1,9 @@
 # log-analyzer
 # created by Jhonatas Góis
-# v1.7
+# v1.8
 from pathlib import Path
 
-from src import detector, enrichment, interface, parser
+from src import alerter, detector, enrichment, interface, parser
 from src.models import Alert, Event
 
 LOG_PATH = Path(__file__).resolve().parent / "samples" / "auth.log"
@@ -26,7 +26,10 @@ def show_suspects(events: list[Event]) -> None:
         interface.separator()
         return
     for alert in alerts:
-        interface.show_alert(enrich(alert))
+        enriched_alert = enrich(alert)
+        interface.show_alert(enriched_alert)
+        alerter.notify_alert(enriched_alert)
+        interface.separator()
 
 
 def run_menu(events: list[Event]) -> None:

@@ -26,8 +26,17 @@ class Reputation:
 
 
 @dataclass
+class Mitre:
+    id: str
+    nome: str
+    tatica: str
+    severidade: str
+
+
+@dataclass
 class Alert:
     ip: str
     attempts: int
     elapsed: timedelta
     reputation: Reputation | None = None
+    mitre: Mitre | None = None

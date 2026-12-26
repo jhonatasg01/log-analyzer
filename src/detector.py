@@ -2,8 +2,10 @@
 from collections.abc import Iterable
 from datetime import datetime, timedelta
 
-from src.config import MAX_ATTEMPTS, TIME_WINDOW
-from src.models import Alert, Event
+from src.config import MAX_ATTEMPTS, REGRAS_LINUX_MITRE, TIME_WINDOW
+from src.models import Alert, Event, Mitre
+
+_BRUTE_FORCE_RULE = "ssh_brute_force"
 
 
 def _get_timestamp(event: Event) -> datetime:
@@ -78,6 +80,17 @@ def failed_attempts(events: Iterable[Event]) -> list[Event]:
     return attempts
 
 
+def _mitre_for(rule_key: str) -> Mitre:
+    """Converte a regra do config em um objeto Mitre."""
+    rule = REGRAS_LINUX_MITRE[rule_key]
+    return Mitre(
+        id=rule["id"],
+        nome=rule["nome"],
+        tatica=rule["tatica"],
+        severidade=rule["severidade"],
+    )
+
+
 def detect_brute_force(
         events: Iterable[Event],
         max_attempts: int = MAX_ATTEMPTS,
@@ -108,6 +121,7 @@ def detect_brute_force(
         # Guarda apenas o maior pico de cada IP.
         if ip not in alerts or total > alerts[ip].attempts:
             elapsed = times[-1] - times[0]
-            alerts[ip] = Alert(ip, total, elapsed)
+            mitre = _mitre_for(_BRUTE_FORCE_RULE)
+            alerts[ip] = Alert(ip, total, elapsed, mitre=mitre)
 
     return list(alerts.values())
