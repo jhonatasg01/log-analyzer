@@ -40,6 +40,14 @@
 2026-12-19T01:31:39.773205+00:00 rede1 sshd-session[1286831]: Failed password for invalid user user from 185.220.101.44 port 51267 ssh2
 2026-12-19T01:31:42.009844+00:00 rede1 sshd-session[1286834]: Failed password for invalid user postgres from 185.220.101.44 port 51274 ssh2
 2026-12-19T01:31:45.631902+00:00 rede1 sshd-session[1286838]: Failed password for root from 185.220.101.44 port 51282 ssh2
+2026-12-19T01:32:01.104521+00:00 srv-web01 sshd-session[1286838]: Failed password for invalid user admin from 45.142.120.11 port 52914 ssh2
+2026-12-19T01:32:02.893102+00:00 srv-web01 sshd-session[1286841]: Failed password for root from 45.142.120.11 port 52938 ssh2
+2026-12-19T01:32:04.419820+00:00 db-prod02 sshd-session[1286845]: Failed password for invalid user deploy from 45.142.120.11 port 52951 ssh2
+2026-12-19T01:32:06.112049+00:00 db-prod02 sshd-session[1286849]: Failed password for invalid user postgres from 45.142.120.11 port 52988 ssh2
+2026-12-19T01:32:08.774310+00:00 gw-borda sshd-session[1286853]: Failed password for invalid user ubuntu from 45.142.120.11 port 53012 ssh2
+2026-12-19T01:32:10.305912+00:00 gw-borda sshd-session[1286857]: Failed password for invalid user test from 45.142.120.11 port 53045 ssh2
+2026-12-19T01:32:12.648190+00:00 app-node03 sshd-session[1286862]: Failed password for root from 45.142.120.11 port 53079 ssh2
+2026-12-19T01:32:14.982341+00:00 app-node03 sshd-session[1286866]: Failed password for invalid user oracle from 45.142.120.11 port 53104 ssh2
 
 
 #Varreduras e Erros de Protocolo (Scanners):

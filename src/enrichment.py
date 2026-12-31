@@ -18,7 +18,9 @@ class EnrichmentError(Exception):
 
 
 def get_reputation(ip: str, max_age_days: int = 90) -> Reputation | None:
-    """Retorna None para IP não público; levanta EnrichmentError em falhas."""
+    """Retorna None para IP não público; levanta EnrichmentError em falhas;
+    consulta o AbuseIPDB, com cache.
+    """
     if not ip_address(ip).is_global:
         return None
     if ip in _cache:

@@ -5,10 +5,12 @@ from datetime import datetime, timedelta
 from src.config import MAX_ATTEMPTS, REGRAS_LINUX_MITRE, TIME_WINDOW
 from src.models import Alert, Event, Mitre
 
+# Mitre técnicas usadas na detecção.
 _BRUTE_FORCE_RULE = "ssh_brute_force"
 
 
 def _get_timestamp(event: Event) -> datetime:
+    """Chave para ordenar por horário"""
     return event.timestamp
 
 
@@ -31,7 +33,7 @@ def _remove_duplicates(events: Iterable[Event]) -> list[Event]:
 
 
 def _sessions_with_failed(events: list[Event]) -> set[tuple[str, int | None, str | None]]:
-    """Sessões que já têm pelo menos uma linha "Failed"."""
+    """Lista sessões que já têm pelo menos uma linha "Failed"."""
     sessions = set()
     for event in events:
         if event.result == "Failed":

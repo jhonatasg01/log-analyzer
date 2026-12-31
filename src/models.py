@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 
 @dataclass
 class Event:
+    """Uma linha de log já interpretada."""
     timestamp: datetime
     host: str
     service: str
@@ -20,6 +21,7 @@ class Event:
 
 @dataclass
 class Reputation:
+    """País, pontuação de abuso e total de denúncias."""
     country: str
     abuse_score: int
     total_reports: int
@@ -27,6 +29,7 @@ class Reputation:
 
 @dataclass
 class Mitre:
+    """ID, nome, tática e severidade da técnica."""
     id: str
     nome: str
     tatica: str
@@ -35,6 +38,7 @@ class Mitre:
 
 @dataclass
 class Alert:
+    """IP suspeito, tentativas, duração, reputação e regra MITRE."""
     ip: str
     attempts: int
     elapsed: timedelta

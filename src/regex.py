@@ -12,6 +12,7 @@ _END = r"(?:\s+\[preauth\])?$"
 
 
 def _sshd(message: str) -> re.Pattern[str]:
+    """Monta um padrão com o prefixo comum do SSH."""
     return re.compile(_SSHD + rf"(?P<raw_message>{message})")
 
 

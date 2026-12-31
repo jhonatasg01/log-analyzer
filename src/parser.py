@@ -9,6 +9,7 @@ from src.models import Event
 
 
 def _valid_ip(value: str | None) -> str | None:
+    """Valida um endereço IPv4 ou IPv6."""
     if not value:
         return None
     try:
@@ -18,7 +19,9 @@ def _valid_ip(value: str | None) -> str | None:
 
 
 def _find_match(line: str) -> re.Match[str] | None:
-    """Testa o padrão do PAM e depois cada padrão do SSHD."""
+    """Procura e testa o padrão PAM e depois cada padrão do SSHD que reconhece
+    a linha dos logs.
+    """
     pam_match = regex.PAM_PATTERN.search(line)
     if pam_match:
         return pam_match
@@ -32,6 +35,7 @@ def _find_match(line: str) -> re.Match[str] | None:
 
 
 def _to_int(value: str | None) -> int | None:
+    """Converte texto em número, se houver valor."""
     if not value:
         return None
     return int(value)
@@ -70,7 +74,7 @@ def parse_line(line: str) -> Event | None:
 
 
 def load_events(log_path: Path) -> list[Event]:
-    """Lê o arquivo e retorna somente as linhas reconhecidas."""
+    """Lê o arquivo inteiro e retorna somente as linhas reconhecidas."""
     events = []
     # errors="replace": um byte inválido no log não pode derrubar a análise.
     with log_path.open(encoding="utf-8", errors="replace") as file:

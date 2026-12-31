@@ -5,6 +5,7 @@ from html import escape
 import requests
 from dotenv import load_dotenv
 
+from src.interface import colored, GREEN, RED, YELLOW
 from src.models import Alert
 
 load_dotenv() # Carrega o arquivo .env
@@ -16,6 +17,7 @@ def _clean(text: str) -> str:
 
 
 def _format_reputation(alert: Alert) -> str:
+    """Monta o trecho de reputação."""
     reputation = alert.reputation
     if reputation is None:
         return "**Reputação (AbuseIPDB):** indisponível"
@@ -27,7 +29,7 @@ def _format_reputation(alert: Alert) -> str:
 
 
 def formatar_alerta_mitre(alert: Alert) -> str:
-    """Monta a mensagem em Markdown (padrão do Discord)."""
+    """Monta a mensagem completa em Markdown (padrão do Discord)."""
     if alert.mitre is None:
         header = "🚨 **[ALERTA SOC]**"
         rule = "**Regra:** não mapeada"
@@ -65,7 +67,9 @@ def _replace_marker(text: str, marker: str, tag: str) -> str:
 
 
 def _to_telegram_html(message: str) -> str:
-    """O Telegram não entende **negrito** como o Discord; HTML é mais seguro."""
+    """Adapta a mensagem para o Telegram; O Telegram não entende **negrito** como
+    o Discord; HTML é mais seguro.
+    """
     html = escape(message, quote=False)
     html = _replace_marker(html, "**", "b")
     return _replace_marker(html, "`", "code")
@@ -77,13 +81,13 @@ def _post(channel: str, url: str, payload: dict[str, object]) -> None:
         response = requests.post(url, json=payload, timeout=10)
     except requests.RequestException as error:
         # Não imprimir o erro completo: ele contém a URL com o token secreto.
-        print(f"[ERRO] Falha de conexão com o {channel} ({type(error).__name__}).")
+        print(colored(f"[ERRO] Falha de conexão com o {channel} ({type(error).__name__}).", RED))
         return
 
     if response.ok:
-        print(f"[OK] Alerta enviado para o {channel}.")
+        print(colored(f"[OK] Alerta enviado para o {channel}.", GREEN))
     else:
-        print(f"[ERRO] {channel} respondeu com status {response.status_code}.")
+        print(colored(f"[ERRO] {channel} respondeu com status {response.status_code}.", RED))
 
 
 def enviar_notificacao(mensagem: str) -> None:
@@ -110,7 +114,7 @@ def enviar_notificacao(mensagem: str) -> None:
         _post("Telegram", url, telegram_payload)
 
     if not webhook_url and not (token and chat_id):
-        print("[AVISO] Nenhum canal de notificação configurado no .env.")
+        print(colored("[AVISO] Nenhum canal de notificação configurado no .env.", YELLOW))
 
 
 def notify_alert(alert: Alert) -> None:
@@ -118,4 +122,4 @@ def notify_alert(alert: Alert) -> None:
     try:
         enviar_notificacao(formatar_alerta_mitre(alert))
     except Exception as error:  # Última barreira, proposital.
-        print(f"[ERRO] Notificação de {alert.ip} falhou ({type(error).__name__}).")
+        print(colored(f"[ERRO] Notificação de {alert.ip} falhou ({type(error).__name__}).", RED))

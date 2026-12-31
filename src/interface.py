@@ -5,7 +5,7 @@ from src.models import Alert, Event
 RED, GREEN, YELLOW, BLUE, RESET = (
     "\033[1;31m", "\033[1;32m", "\033[1;33m", "\033[1;34m", "\033[0m"
 )
-MENU_OPTIONS = ("Logs brutos", "Resumo dos logs", "IPs suspeitos", "Sair")
+MENU_OPTIONS = ("Logs brutos", "Resumo dos logs", "IPs suspeitos", "Instalar(rodar em segundo plano)", "Sair")
 
 BANNER = r"""
  _                                        _                    
@@ -16,7 +16,7 @@ BANNER = r"""
 |______\___/ \__, | /_/    \_\_| |_|\__,_|_|\__, /___\___|_|   
               __/ |                          __/ |             
              |___/                          |___/              
-v1.8"""
+v1.9"""
 
 
 def sanitize(text: str) -> str:
@@ -31,18 +31,22 @@ def sanitize(text: str) -> str:
 
 
 def colored(text: str, color: str) -> str:
+    """Aplica cor ao texto"""
     return f"{color}{text}{RESET}"
 
 
 def separator() -> None:
+    """Imprime uma linha divisória."""
     print("-" * 80)
 
 
 def show_field(label: str, value: str) -> None:
+    """Exibe um campo no formato "rótulo: valor"."""
     print(f"{colored(label + ':', BLUE)} {sanitize(value)}")
 
 
 def read_option() -> int:
+    """Mostra o menu e valida a escolha."""
     separator()
     for number, name in enumerate(MENU_OPTIONS, start=1):
         print(f"{colored(str(number), YELLOW)} - {colored(name, BLUE)}")
@@ -59,6 +63,7 @@ def read_option() -> int:
 
 
 def show_raw(events: list[Event]) -> None:
+    """Exibe os logs brutos."""
     for event in events:
         print(sanitize(f"{event.timestamp.isoformat()} {event.host} "
                        f"{event.service}: {event.raw_message}"))
@@ -66,6 +71,7 @@ def show_raw(events: list[Event]) -> None:
 
 
 def show_summary(events: list[Event]) -> None:
+    """Exibe o resumo de cada evento"""
     for number, event in enumerate(events, start=1):
         print(f"Evento: {number}")
         show_field("Data e hora", event.timestamp.strftime("%d/%m/%Y %H:%M:%S %z"))
@@ -80,6 +86,7 @@ def show_summary(events: list[Event]) -> None:
 
 
 def _show_origin(event: Event) -> None:
+    """Mostra se o acesso foi local ou remoto."""
     if event.tty in ("/dev/tty1", "tty1"):
         show_field("Origem de acesso", "Local")
         return
@@ -90,6 +97,7 @@ def _show_origin(event: Event) -> None:
 
 
 def show_alert(alert: Alert) -> None:
+    """Exibe um alerta."""
     mitre = alert.mitre
     if mitre is None:
         print(colored("[ALERTA SOC]", RED))

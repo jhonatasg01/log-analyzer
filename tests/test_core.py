@@ -6,10 +6,12 @@ from src.parser import parse_line
 
 
 def line(second: int, message: str, pid: int = 1) -> str:
+    """Cria uma linha de log para os testes."""
     return f"2026-12-19T01:00:{second:02d}.000001+00:00 h sshd[{pid}]: {message}"
 
 
 def parse(text: str) -> Event:
+    """Interpreta a linha e falha se ela não for reconhecida."""
     event = parse_line(text)
     assert event is not None, f"Linha não reconhecida: {text}"
     return event
@@ -19,6 +21,7 @@ FAILED = "Failed password for root from 8.8.8.8 port 22 ssh2"
 
 
 class CoreTest(unittest.TestCase):
+    """Seis testes sobre ordem, duplicatas, contagem dupla, IP forjado, IPv6 e usuário do PAM."""
     def test_brute_force_out_of_order(self):
         events = [parse(line(s, FAILED)) for s in (4, 0, 3, 1, 2)]
         self.assertEqual(detect_brute_force(events)[0].attempts, 5)

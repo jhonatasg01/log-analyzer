@@ -1,10 +1,11 @@
 """Apenas constantes."""
 from datetime import timedelta
 
+# Limite de tentativas (5) e janela de tempo (1 minuto) por padrão.
 MAX_ATTEMPTS = 5
 TIME_WINDOW = timedelta(minutes=1)
 
-# Dicionário de tradução dos logs
+# Traduções exibidas no terminal
 RESULT_LABELS: dict[str, str] = {
     "Failed": "Falha",
     "Invalid user": "Falha (usuário inválido)",
@@ -27,6 +28,7 @@ SERVICE_LABELS: dict[str, str] = {
 
 METHOD_LABELS: dict[str, str] = {"auth": "Autenticação", "password": "Senha"}
 
+# Regras Mitre Att&ck.
 REGRAS_LINUX_MITRE = {
     "ssh_brute_force": {
         "id": "T1110",
